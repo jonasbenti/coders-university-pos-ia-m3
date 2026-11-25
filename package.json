@@ -1,0 +1,14 @@
+{
+  "name": "coders-university-pos-ia-m3d1",
+  "version": "1.0.0",
+  "scripts": {
+    "env:setup": "cp .env.example .env.local"
+  },
+  "type": "module",
+  "dependencies": {
+    "openai": "^7.60.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}
