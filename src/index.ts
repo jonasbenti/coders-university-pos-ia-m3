@@ -1,4 +1,23 @@
+import { ContextWindow } from "./contextWindow.ts";
+import { MessageRepository } from "./messageRepository.ts";
 import { generateWithCritique } from "./utils/generateWithCritique.ts";
+import { summarizeHistory } from "./utils/summarizeHistory.ts";
+
+const windowId = process.argv[2] || crypto.randomUUID();
+
+const contextWindow = new ContextWindow();
+const messageRepository = new MessageRepository();
+
+console.log (`\n\n----------------------\nSessão iniciada com ID da janela: ${windowId}\n----------------------------------------`);
+
+const initialMessages = messageRepository.load(windowId);
+if (initialMessages.length > 0) {
+  console.log(`\n\n----------------------\nRestaurando histórico de mensagens da sessão anterior:\n----------------------------------------`);
+  initialMessages.forEach(message => {
+    contextWindow.restore(message.role, message.content);
+  });
+  console.log(`\n\n----------------------\nHistórico restaurado com ${initialMessages.length} mensagens.\n----------------------------------------`);
+}
 
 const PERSONAS = {
   "juridico": "Você é um assistente especializado em direito tributário brasileiro. Responda sempre em liguagem acessivel para nao advogados. Nunca de conselhos juridicos ou fiscais. Apenas explique consceitos e teorias.",
@@ -55,7 +74,12 @@ async function chatWithPersona(
   question: string
 ) {
   const systemPrompt = PERSONAS[persona];
-  const response = await generateWithCritique(systemPrompt, question);
+  const userMessage = contextWindow.addUserMessage(question);
+  // contextWindow.addUserMessage(question);
+  messageRepository.save(windowId, userMessage);
+  const response = await generateWithCritique(systemPrompt, contextWindow);
+  const assistantMessage = contextWindow.addAssistantMessage(response);
+  messageRepository.save(windowId, assistantMessage);
   console.log(`\n\n[${persona.toUpperCase()}] Response:\n ${response}`);
 }
 
@@ -64,8 +88,29 @@ async function chatWithPersona(
 await chatWithPersona("juridico", contractAnalysisPrompt({
   contractText,
   clientType: "pf",
-  levelOfDetail: "high",
+  levelOfDetail: "low",
 }));
+
+
+
+await chatWithPersona("juridico", "quantas clausulas tem o contrato?");
+await chatWithPersona("juridico", "existe multa no contrato?");
+await chatWithPersona("juridico", "o contrato pode ser rescindido a qualquer momento?");
+
+
+await chatWithPersona("juridico", "qual foi minha primeira pergunta?");
+
+console.log('\n\n----------------------\nResumo do histórico de mensagens:\n----------------------------------------');
+console.log(await summarizeHistory(contextWindow.getMessages()));
+
+console.log(`\n\n----------------------\nPara resumir essa sessao utilize o ID da janela:\n----------------------------------------`);
+console.log(windowId);
+
+// await chatWithPersona("juridico", contractAnalysisPrompt({
+//   contractText,
+//   clientType: "pf",
+//   levelOfDetail: "low",
+// }));
 // console.log('/n/npergunta ao financeiro:');
 // await chatWithPersona("financeiro", question);
 // console.log('/n/npergunta ao tecnico:');
