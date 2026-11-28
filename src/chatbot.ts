@@ -6,6 +6,7 @@ import { MessageRepository } from "./messageRepository.ts";
 import { maybeCompress } from "./utils/maybeCompress.ts";
 import { stitchContext } from "./utils/stitchContext.ts";
 import { validateInput } from "./utils/validateInput.ts";
+import { validateOutput } from "./utils/validateOutput.ts";
 // import { validateOutput } from "./utils/validateOutput.ts";
 
 const systemPrompt = process.argv[2];
@@ -68,24 +69,19 @@ while (true) {
   // history.push({ role: "user", content: userPrompt });
   // history.push({ role: "assistant", content: fullResponse });
 
+  const outputResult = validateOutput(
+    fullResponse,
+    [
+      "eu acho que você deveria fazer",
+      "você deve fazer",
+      "o meu conselho para você é"
+    ]
+  );
 
-  // const fullResponse = await streamResponse(
-  //   stitched,
-  //   systemPrompt
-  // );
-
-  // const outputResult = validateOutput(
-  //   fullResponse,
-  //   [
-  //     "eu acho que você deveria fazer",
-  //     "você deve fazer",
-  //     "o meu conselho para você é"
-  //   ]
-  // );
-  // if (!outputResult.isValid) {
-  //   console.log("Saída inválida:", outputResult.errors.join(", ")); 
-  //   continue;
-  // }
+  if (!outputResult.isValid) {
+    console.log("Saída inválida:", outputResult.errors.join(", ")); 
+    continue;
+  }
 
   messageRepository.save(
     windowId,
