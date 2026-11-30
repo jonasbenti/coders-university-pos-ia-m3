@@ -5,3 +5,4 @@ node_modules
 .env.*
 !.env.example
 pos_ia_m3.db
+vector_db.db
