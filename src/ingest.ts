@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs"
-import { VectorRepository } from "./vectorRepository.ts"
-import { ingest } from "./utils/ingest.ts"
+import { VectorRepository } from "./vectorRepository.ts";
+import { ingestDirectory } from "./utils/ingestDirectory.ts";
 
-const vectorRepository = new VectorRepository()
+const directory = process.argv[2] ?? "docs";
+const vectorRepository = new VectorRepository();
+const result = await ingestDirectory(directory, vectorRepository);
 
-const source1 = "docs/politica-de-ferias.txt"
-const source2 = "docs/politica-de-final-de-ano.txt"
-
-const doc1 = readFileSync(source1, "utf-8")
-const doc2 = readFileSync(source2, "utf-8")
-
-await ingest(source1, doc1, vectorRepository)
-await ingest(source2, doc2, vectorRepository)
+console.log(
+  `${result.ingestedFiles} arquivos ingeridos e ${result.skippedFiles} ignorados ` +
+  `na pasta "${directory}"`
+);

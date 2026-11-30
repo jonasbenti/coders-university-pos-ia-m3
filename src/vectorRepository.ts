@@ -17,6 +17,14 @@ export class VectorRepository {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `)
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS ingested_sources (
+        source TEXT PRIMARY KEY,
+        content_hash TEXT NOT NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `)
+    this.db.exec("CREATE INDEX IF NOT EXISTS idx_documents_source ON documents(source)")
   }
 
   insert(source: string, chunk: string, embeddings: number[]) {
@@ -26,7 +34,51 @@ export class VectorRepository {
     ).run(source, chunk, JSON.stringify(embeddings))
   }
 
-search(input:string, inputEmbeddings: number[], topK = 5, minScore = 0.6) {
+  hasUnchangedSource(source: string, contentHash: string): boolean {
+    const stored = this.db
+      .prepare("SELECT content_hash FROM ingested_sources WHERE source = ?")
+      .get(source) as { content_hash: string } | undefined
+
+    return stored?.content_hash === contentHash
+  }
+
+  replaceSource(
+    source: string,
+    contentHash: string,
+    chunks: { chunk: string; embeddings: number[] }[]
+  ) {
+    const deleteDocuments = this.db.prepare("DELETE FROM documents WHERE source = ?")
+    const insertDocument = this.db.prepare(
+      "INSERT INTO documents (source, chunk, embeddings) VALUES (?, ?, ?)"
+    )
+    const updateSource = this.db.prepare(`
+      INSERT INTO ingested_sources (source, content_hash)
+      VALUES (?, ?)
+      ON CONFLICT(source) DO UPDATE SET
+        content_hash = excluded.content_hash,
+        updated_at = CURRENT_TIMESTAMP
+    `)
+
+    this.db.exec("BEGIN")
+    try {
+      deleteDocuments.run(source)
+      for (const item of chunks) {
+        insertDocument.run(source, item.chunk, JSON.stringify(item.embeddings))
+      }
+      updateSource.run(source, contentHash)
+      this.db.exec("COMMIT")
+    } catch (error) {
+      this.db.exec("ROLLBACK")
+      throw error
+    }
+  }
+
+  search(
+    input: string,
+    inputEmbeddings: number[], 
+    topK = 5,
+    minScore = 0.5
+  ) {
     const documents = this.db
       .prepare("SELECT chunk, embeddings FROM DOCUMENTS")
       .all() as { chunk: string, embeddings: string }[]

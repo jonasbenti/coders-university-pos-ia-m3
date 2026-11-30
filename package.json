@@ -2,7 +2,8 @@
   "name": "coders-university-pos-ia-m3d1",
   "version": "1.0.0",
   "scripts": {
-    "env:setup": "cp .env.example .env.local"
+    "env:setup": "cp .env.example .env.local",
+    "ingest": "node --env-file=.env.local src/ingest.ts"
   },
   "type": "module",
   "dependencies": {
