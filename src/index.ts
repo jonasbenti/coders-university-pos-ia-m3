@@ -10,6 +10,5 @@ await ragDebug(question2, vectorRepository);
 console.log("\n\n -------------------- RAG ANSWER -------------------");
 console.log(await safeRagAnswer(
     question2,
-    vectorRepository,
-    ["senha", "descanso", "descansos"]
+    vectorRepository
 ));

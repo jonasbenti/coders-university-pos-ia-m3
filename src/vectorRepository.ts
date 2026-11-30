@@ -80,11 +80,12 @@ export class VectorRepository {
     minScore = 0.5
   ) {
     const documents = this.db
-      .prepare("SELECT chunk, embeddings FROM DOCUMENTS")
-      .all() as { chunk: string, embeddings: string }[]
+      .prepare("SELECT source, chunk, embeddings FROM documents")
+      .all() as { source: string, chunk: string, embeddings: string }[]
 
     return documents
       .map(document => ({
+        source: document.source,
         chunk: document.chunk,
         score: hybridScore(
           cosineSimilarity(inputEmbeddings, JSON.parse(document.embeddings)),

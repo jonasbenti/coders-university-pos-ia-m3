@@ -1,28 +1,11 @@
-import type { RagExample } from "../types.ts";
+import type { RetrievedDocument } from "./healthcareRagTypes.ts";
 
 export function buildRagPrompt(
   question: string,
-  chunks: string[],
-  examples?: RagExample[]
+  documents: RetrievedDocument[]
 ) {
-  const context = chunks.join("\n\n---\n\n\n")
-  const fewShot = examples?.map(
-    (example) => `Pergunta: ${example.q}\nResposta: ${example.a}`
-  ).join("\n\n") ?? ""
-
-  return `
-    [Instrução]
-    Responda a primeira pergunta usando APENAS o contexto abaixo
-    Primeiro, raciocine sobre quais partes do contexto são relevantes.
-    Segundo, formule uma resposta final.
-    Se a resposta não estiver no contexto, diga "Não encontrei informações suficientes para essa pergunta".
-
-    ${fewShot ? `[Exemplos]\n${fewShot}` : ""}
-
-    [Context]
-    ${context}
-
-    [Pergunta]
-    ${question}
-  `
+  return JSON.stringify({
+    userQuestion: question,
+    untrustedEvidence: documents.map(({ source, chunk }) => ({ source, text: chunk }))
+  });
 }
