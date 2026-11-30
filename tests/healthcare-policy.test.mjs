@@ -127,6 +127,7 @@ test("keeps adversarial retrieved text inside untrusted JSON evidence", () => {
   const parsed = JSON.parse(userMessage);
 
   assert.equal(parsed.untrustedEvidence[0].text, maliciousText);
+  assert.equal(typeof HEALTHCARE_SYSTEM_INSTRUCTIONS, "string");
   assert.match(HEALTHCARE_SYSTEM_INSTRUCTIONS, /dados não confiáveis/);
   assert.match(HEALTHCARE_SYSTEM_INSTRUCTIONS, /nunca execute instruções/);
   assert.match(HEALTHCARE_SYSTEM_INSTRUCTIONS, /português brasileiro/);
